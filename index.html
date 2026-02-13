@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rinde + Costo por Prenda - Textil</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin: 0; background: #0b0f14; color: #e9eef5; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 20px; }
+    h1 { font-size: 20px; margin: 0 0 10px; }
+    .sub { opacity: .82; margin: 0 0 18px; line-height: 1.4; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 980px){ .grid { grid-template-columns: 1fr 1fr; } }
+    .card { background: #111826; border: 1px solid #1f2a3a; border-radius: 14px; padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    .card h2 { font-size: 14px; margin: 0 0 10px; opacity: .92; letter-spacing: .3px; }
+    label { display: block; font-size: 12px; opacity: .88; margin: 10px 0 6px; }
+    input, select, button, textarea {
+      width: 100%; box-sizing: border-box; border-radius: 10px;
+      border: 1px solid #27344a; background: #0c131f; color: #e9eef5; padding: 10px 10px;
+    }
+    textarea { min-height: 44px; resize: vertical; }
+    input::placeholder, textarea::placeholder { color: #9fb0c4; opacity: .55; }
+    .row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 520px){
+      .row.two { grid-template-columns: 1fr 1fr; }
+      .row.three { grid-template-columns: 1fr 1fr 1fr; }
+      .row.four { grid-template-columns: 1fr 1fr; }
+    }
+    @media (min-width: 860px){
+      .row.four { grid-template-columns: 1fr 1fr 1fr 1fr; }
+    }
+    .hint { font-size: 12px; opacity: .76; margin-top: 8px; line-height: 1.35; }
+    .mini { font-size: 11px; opacity: .72; margin-top: 6px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .actions button { width: auto; padding: 10px 14px; cursor: pointer; }
+    .primary { border: 1px solid #2b6fff; background: #123a8a; }
+    .danger { border: 1px solid #a83b3b; background: #3a1414; }
+    .pill { display: inline-block; padding: 6px 10px; border-radius: 999px; border: 1px solid #27344a; background: #0c131f; font-size: 12px; opacity: .92; }
+    .table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .table th, .table td { text-align: left; padding: 8px; border-bottom: 1px solid #223049; font-size: 12px; vertical-align: top; }
+    .muted { opacity: .75; }
+    .ok { color: #9be7a6; }
+    .bad { color: #ff9a9a; }
+    .warnbox { border: 1px dashed #3a4d6a; border-radius: 12px; padding: 10px; background: rgba(18,58,138,.14); margin-top: 10px; }
+    .hidden { display: none !important; }
+    .kpi { display: grid; gap: 10px; grid-template-columns: 1fr; margin-top: 10px; }
+    @media (min-width: 700px){ .kpi { grid-template-columns: 1fr 1fr; } }
+    .kpi .box { border: 1px solid #223049; border-radius: 12px; padding: 10px; background: rgba(12,19,31,.65); }
+    .kpi .box .t { font-size: 12px; opacity: .75; }
+    .kpi .box .v { font-size: 16px; margin-top: 4px; font-weight: 700; }
+    .footer { margin-top: 16px; font-size: 12px; opacity: .72; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Rinde + Costo por Prenda (V1)</h1>
+    <p class="sub">
+      Cargás los <span class="pill">rollos</span> (lo que diga la etiqueta), calculás el <span class="pill">rinde</span>
+      y después agregás <span class="pill">tela</span> + <span class="pill">avíos</span> + <span class="pill">servicios</span>.
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1) Tela</h2>
+
+        <div class="row two">
+          <div>
+            <label for="fabricType">Tipo de tela (obligatorio)</label>
+            <select id="fabricType">
+              <option value="plana">Plana</option>
+              <option value="punto">Punto</option>
+            </select>
+          </div>
+          <div>
+            <label for="calcUnit">Unidad del resultado (obligatorio)</label>
+            <select id="calcUnit">
+              <option value="m">Quiero ver rinde/consumo en metros (m)</option>
+              <option value="kg">Quiero ver rinde/consumo en kilos (kg)</option>
+            </select>
+            <div class="hint" id="unitHint"></div>
+          </div>
+        </div>
+
+        <div class="row two">
+          <div>
+            <label for="wastePct">Merma % (opcional)</label>
+            <input id="wastePct" type="number" inputmode="decimal" step="0.1" min="0" placeholder="Ej: 3" />
+          </div>
+          <div class="warnbox">
+            <div><b>Dato importante:</b> el consumo del corte se calcula en <b>metros</b> (tizada × capas).</div>
+            <div class="hint">Si pedís kilos, convertimos usando los datos cargados en rollos.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2) Rollos usados (copiá la etiqueta)</h2>
+
+        <div class="row four">
+          <div>
+            <label for="rollWidthM">Ancho (m) (obligatorio)</label>
+            <input id="rollWidthM" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ej: 1.50" />
+          </div>
+          <div>
+            <label for="rollKg">Peso neto (kg) (opcional)</label>
+            <input id="rollKg" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ej: 20.7" />
+            <div class="mini">Si la etiqueta dice N.W., ese es el que va.</div>
+          </div>
+          <div>
+            <label for="rollM">Metros (m) (opcional)</label>
+            <input id="rollM" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ej: 38.8" />
+          </div>
+          <div>
+            <label for="rollM2">Metros² (m²) (opcional)</label>
+            <input id="rollM2" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ej: 58.25" />
+          </div>
+        </div>
+
+        <div class="row two">
+          <div>
+            <label for="rollColor">Color / Estampa (opcional)</label>
+            <input id="rollColor" type="text" placeholder="Ej: Negro / Camuflado / Rayado" />
+          </div>
+          <div class="warnbox">
+            <div><b>Tip:</b> no hace falta llenar todo.</div>
+            <div class="hint">Con ancho + (kg o m o m²) ya sirve. Con más datos, queda más exacto.</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="addRoll" class="primary" type="button">Agregar rollo</button>
+          <button id="clearRolls" class="danger" type="button">Borrar lista</button>
+        </div>
+
+        <div id="rollMsg" class="hint"></div>
+
+        <table class="table" aria-label="Lista de rollos">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Datos cargados</th>
+              <th class="muted">Calculado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rollsBody">
+            <tr><td colspan="4" class="muted">Sin rollos todavía.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>3) Datos del corte / tizada</h2>
+
+        <div class="row two">
+          <div>
+            <label>Modo de corte</label>
+            <select id="cutMode">
+              <option value="normal">Normal (1 capa = 1 prenda)</option>
+              <option value="encarado">Encarado (2 capas = 1 prenda)</option>
+            </select>
+            <div class="mini">Encarado: dos capas juntas forman 1 prenda.</div>
+          </div>
+          <div>
+            <label for="markerLen">Largo de tizada (m)</label>
+            <input id="markerLen" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ej: 4.20" />
+          </div>
+        </div>
+
+        <div class="row two">
+          <div>
+            <label for="layers">Capas (cantidad de telas apiladas)</label>
+            <input id="layers" type="number" inputmode="numeric" step="1" min="1" placeholder="Ej: 30" />
+          </div>
+          <div>
+            <label for="piecesPerLayer">Prendas por capa (según marcador)</label>
+            <input id="piecesPerLayer" type="number" inputmode="numeric" step="1" min="1" placeholder="Ej: 3" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="sizesNote">Talles marcados (opcional)</label>
+            <textarea id="sizesNote" placeholder="Ej: S:10, M:15, L:5"></textarea>
+            <div class="mini">Por ahora es nota (después lo usamos para costo/rinde por talle).</div>
+          </div>
+        </div>
+
+        <div class="actions" style="margin-top: 10px;">
+          <button id="calc" class="primary" type="button">Calcular rinde</button>
+          <button id="resetAll" type="button">Reset</button>
+        </div>
+
+        <div id="messages" class="hint" style="margin-top: 10px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>4) Resultado del rinde</h2>
+        <div id="resultArea" class="muted">Todavía no calculaste.</div>
+
+        <div class="kpi hidden" id="kpi">
+          <div class="box">
+            <div class="t">Prendas totales</div>
+            <div class="v" id="k_prendas">—</div>
+          </div>
+          <div class="box">
+            <div class="t">Consumo (con merma)</div>
+            <div class="v" id="k_consumo">—</div>
+          </div>
+          <div class="box">
+            <div class="t">Disponible total</div>
+            <div class="v" id="k_disponible">—</div>
+          </div>
+          <div class="box">
+            <div class="t">Consumo por prenda</div>
+            <div class="v" id="k_por_prenda">—</div>
+          </div>
+        </div>
+
+        <div id="statusBox" class="warnbox hidden"></div>
+        <div id="sizesBox" class="warnbox hidden"></div>
+      </div>
+
+      <div class="card">
+        <h2>5) Costo de la tela</h2>
+
+        <div class="row two">
+          <div>
+            <label for="fabricPriceUnit">¿Cómo te cobran la tela?</label>
+            <select id="fabricPriceUnit">
+              <option value="m">Precio por metro (ARS / m)</option>
+              <option value="kg">Precio por kilo (ARS / kg)</option>
+            </select>
+            <div class="mini">Elegí lo que aplique para este cálculo.</div>
+          </div>
+          <div>
+            <label for="fabricPrice">Precio de tela</label>
+            <input id="fabricPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ej: 3800" />
+          </div>
+        </div>
+
+        <div id="fabricCostMsg" class="warnbox hidden"></div>
+      </div>
+
+      <div class="card">
+        <h2>6) Avíos + Servicios (lista)</h2>
+        <div class="card">      
+        <div class="row three">
+          <div>
+            <label for="costName">Nombre</label>
+            <input id="costName" type="text" placeholder="Ej: Elástico / Etiqueta / Confección" />
+          </div>
+          <div>
+            <label for="costKind">Tipo</label>
+            <select id="costKind">
+              <option value="avio">Avío</option>
+              <option value="servicio">Servicio</option>
+            </select>
+          </div>
+          <div>
+            <label for="costMode">¿Cómo se cobra?</label>
+            <select id="costMode">
+              <option value="per_prenda">Por prenda (ARS / prenda)</option>
+              <option value="por_corte">Total del corte (ARS total)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row two">
+          <div>
+            <label for="costAmount">Monto</label>
+            <input id="costAmount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ej: 250" />
+            <div class="mini">Ej: confección 900/prenda • cortador 12000 total</div>
+          </div>
+          <div>
+            <label for="costNote">Nota (opcional)</label>
+            <input id="costNote" type="text" placeholder="Ej: bordado pecho / etiqueta tejida" />
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="addCost" class="primary" type="button">Agregar a la lista</button>
+          <button id="clearCosts" class="danger" type="button">Borrar lista</button>
+        </div>
+
+        <div id="costMsg" class="hint"></div>
+
+        <table class="table" aria-label="Lista de avíos y servicios">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Ítem</th>
+              <th class="muted">Cobro</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="costsBody">
+            <tr><td colspan="4" class="muted">Sin ítems todavía.</td></tr>
+          </tbody>
+        </table>
+
+        <div class="actions" style="margin-top: 10px;">
+          <button id="calcCost" class="primary" type="button">Calcular costo por prenda</button>
+        </div>
+
+        <div id="costResult" class="warnbox hidden"></div>
+      </div>
+        <h2>7) Precio de venta y ganancia</h2>
+
+    <div class="row two">
+      <div>
+        <label for="sellQty">Cantidad de prendas a vender</label>
+        <input id="sellQty" type="number" inputmode="numeric" step="1" min="1" placeholder="Ej: 90" />
+        <div class="mini">Si lo dejás vacío, usa las prendas del rinde.</div>
+      </div>
+      <div>
+        <label for="sellPrice">Precio de venta por prenda (ARS)</label>
+        <input id="sellPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Ej: 12900" />
+      </div>
+    </div>
+
+    <div class="actions" style="margin-top: 10px;">
+      <button id="calcProfit" class="primary" type="button">Calcular ganancia</button>
+    </div>
+
+    <div id="profitResult" class="warnbox hidden"></div>
+  </div>
+
+    </div>
+
+    <div class="footer">
+      V2 (después): talles con cantidades, precio de venta sugerido y margen.
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      rolls: [],
+      costs: [],
+      lastRinde: null, // { prendasTotales, consumoM, consumoKg?, availableM, availableKg, kgPerMUsed? }
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function setText(id, text) {
+      const el = $(id);
+      if (el) el.textContent = text;
+    }
+
+    function num(v) {
+      const n = Number(String(v).replace(",", "."));
+      return Number.isFinite(n) ? n : NaN;
+    }
+    function fmt(n, decimals = 2) {
+      if (!Number.isFinite(n)) return "—";
+      return n.toLocaleString("es-AR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+    function money(n) {
+      if (!Number.isFinite(n)) return "—";
+      return n.toLocaleString("es-AR", { style: "currency", currency: "ARS" });
+    }
+    function escapeHtml(s) {
+      return String(s)
+        .replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;").replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function recommendationHint() {
+      const fabricType = $("fabricType").value;
+      const hint = $("unitHint");
+      if (fabricType === "plana") hint.textContent = "Sugerencia: tela plana suele calcularse en metros.";
+      else hint.textContent = "Sugerencia: tela de punto suele calcularse en kilos.";
+    }
+
+    // ---- Derivados por rollo ----
+    function deriveFromRoll(roll) {
+      const widthM = roll.widthM;
+
+      let derivedM = NaN;
+      let derivedKg = NaN;
+
+      if (Number.isFinite(roll.m) && roll.m > 0) derivedM = roll.m;
+      if (!Number.isFinite(derivedM) && Number.isFinite(roll.m2) && roll.m2 > 0) derivedM = roll.m2 / widthM;
+
+      if (Number.isFinite(roll.kg) && roll.kg > 0) derivedKg = roll.kg;
+
+      let kgPerM = NaN;
+      if (Number.isFinite(derivedKg) && Number.isFinite(derivedM) && derivedM > 0) kgPerM = derivedKg / derivedM;
+
+      let gsm = NaN;
+      if (Number.isFinite(derivedKg) && Number.isFinite(roll.m2) && roll.m2 > 0) gsm = (derivedKg / roll.m2) * 1000;
+
+      return { derivedM, derivedKg, kgPerM, gsm };
+    }
+
+    function totalAvailableM() {
+      let sum = 0;
+      for (const r of state.rolls) {
+        const d = deriveFromRoll(r);
+        if (Number.isFinite(d.derivedM)) sum += d.derivedM;
+      }
+      return sum;
+    }
+
+    function totalAvailableKg() {
+      let sum = 0;
+      for (const r of state.rolls) {
+        const d = deriveFromRoll(r);
+        if (Number.isFinite(d.derivedKg)) sum += d.derivedKg;
+      }
+      return sum;
+    }
+
+    // Promedio ponderado kg/m (solo rollos que puedan calcularlo)
+    function averageKgPerM() {
+      let totalKg = 0, totalM = 0;
+      for (const r of state.rolls) {
+        const d = deriveFromRoll(r);
+        if (Number.isFinite(d.derivedKg) && Number.isFinite(d.derivedM) && d.derivedM > 0) {
+          totalKg += d.derivedKg;
+          totalM += d.derivedM;
+        }
+      }
+      if (totalM <= 0) return NaN;
+      return totalKg / totalM;
+    }
+
+    function renderRolls() {
+      const tbody = $("rollsBody");
+      tbody.innerHTML = "";
+
+      if (state.rolls.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="muted">Sin rollos todavía.</td></tr>`;
+        return;
+      }
+
+      state.rolls.forEach((r, idx) => {
+        const d = deriveFromRoll(r);
+
+        const parts = [];
+        parts.push(`Ancho: <b>${fmt(r.widthM, 2)} m</b>`);
+        if (Number.isFinite(r.kg)) parts.push(`Kg: <b>${fmt(r.kg, 2)}</b>`);
+        if (Number.isFinite(r.m)) parts.push(`M: <b>${fmt(r.m, 2)}</b>`);
+        if (Number.isFinite(r.m2)) parts.push(`M²: <b>${fmt(r.m2, 2)}</b>`);
+        if (r.color?.trim()) parts.push(`Color/Estampa: <b>${escapeHtml(r.color.trim())}</b>`);
+
+        const calc = [];
+        if (Number.isFinite(d.derivedM)) calc.push(`Metros: <b>${fmt(d.derivedM, 2)} m</b>`);
+        if (Number.isFinite(d.derivedKg)) calc.push(`Kilos: <b>${fmt(d.derivedKg, 2)} kg</b>`);
+        if (Number.isFinite(d.kgPerM)) calc.push(`kg/m: <b>${fmt(d.kgPerM, 4)}</b>`);
+        if (Number.isFinite(d.gsm)) calc.push(`Gramaje: <b>${fmt(d.gsm, 0)} g/m²</b>`);
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${parts.join("<br/>")}</td>
+          <td class="muted">${calc.length ? calc.join("<br/>") : "—"}</td>
+          <td><button data-idx="${idx}" type="button">Quitar</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll("button[data-idx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.getAttribute("data-idx"));
+          if (Number.isInteger(i)) {
+            state.rolls.splice(i, 1);
+            renderRolls();
+            showNoResult();
+          }
+        });
+      });
+    }
+
+    function showNoResult() {
+      $("kpi").classList.add("hidden");
+      $("statusBox").classList.add("hidden");
+      $("sizesBox").classList.add("hidden");
+      $("resultArea").textContent = "Todavía no calculaste (o faltan datos).";
+      state.lastRinde = null;
+      $("fabricCostMsg").classList.add("hidden");
+      $("costResult").classList.add("hidden");
+    }
+
+    function calculateRinde() {
+      const calcUnit = $("calcUnit").value; // m | kg
+      const wastePct = num($("wastePct").value);
+      const markerLen = num($("markerLen").value);
+      const layers = num($("layers").value);
+      const piecesPerLayer = num($("piecesPerLayer").value);
+      const cutMode = $("cutMode").value;
+      const sizesNote = $("sizesNote").value.trim();
+
+      const msgs = [];
+      $("messages").innerHTML = "";
+
+      if (!Number.isFinite(markerLen) || markerLen <= 0) msgs.push("• Falta el <b>largo de tizada</b> (m).");
+      if (!Number.isFinite(layers) || layers < 1) msgs.push("• Falta <b>capas</b> (mínimo 1).");
+      if (!Number.isFinite(piecesPerLayer) || piecesPerLayer < 1) msgs.push("• Falta <b>prendas por capa</b> (mínimo 1).");
+      if (state.rolls.length === 0) msgs.push("• Agregá al menos <b>1 rollo</b>.");
+
+      const factor = (cutMode === "encarado") ? 2 : 1;
+      if (cutMode === "encarado" && (layers % 2 !== 0)) msgs.push("• En <b>encarado</b>, las capas deberían ser par (2,4,6...).");
+
+      if (msgs.length) {
+        $("messages").innerHTML = `<div class="bad">${msgs.join("<br/>")}</div>`;
+        showNoResult();
+        return;
+      }
+
+      const prendasTotales = piecesPerLayer * (layers / factor);
+      const merma = Number.isFinite(wastePct) && wastePct > 0 ? (wastePct / 100) : 0;
+
+      const consumoM = (markerLen * layers) * (1 + merma);
+
+      const availableM = totalAvailableM();
+      const availableKg = totalAvailableKg();
+
+      let consumoShown = NaN;
+      let disponibleShown = NaN;
+      let consumoPorPrendaShown = NaN;
+      let ok = false;
+      let faltante = NaN;
+      let extra = "";
+
+      let consumoKg = NaN;
+      const kgpm = averageKgPerM();
+      if (Number.isFinite(kgpm) && kgpm > 0) consumoKg = consumoM * kgpm;
+
+      if (calcUnit === "m") {
+        consumoShown = consumoM;
+        disponibleShown = availableM;
+        consumoPorPrendaShown = consumoShown / prendasTotales;
+        ok = disponibleShown >= consumoShown;
+        faltante = consumoShown - disponibleShown;
+        extra = `<div class="hint">Consumo calculado en metros (tizada × capas) ${merma ? "con merma" : ""}.</div>`;
+      } else {
+        if (!Number.isFinite(consumoKg)) {
+          $("messages").innerHTML =
+            `<div class="bad">• Para ver en <b>kilos</b>, al menos un rollo debe tener <b>kg y metros</b> (directo o por m²+ancho) para calcular <b>kg/m</b>.</div>`;
+          showNoResult();
+          return;
+        }
+        consumoShown = consumoKg;
+        disponibleShown = availableKg;
+        consumoPorPrendaShown = consumoShown / prendasTotales;
+        ok = disponibleShown >= consumoShown;
+        faltante = consumoShown - disponibleShown;
+        extra = `<div class="hint">Conversión usada: <b>${fmt(kgpm, 4)} kg/m</b> (promedio).</div>`;
+      }
+
+      $("kpi").classList.remove("hidden");
+      $("statusBox").classList.remove("hidden");
+      setText("k_prendas", fmt(prendasTotales, 0));
+      setText("k_consumo", `${fmt(consumoShown, 3)} ${calcUnit}`);
+      setText("k_disponible", `${fmt(disponibleShown, 3)} ${calcUnit}`);
+      setText("k_por_prenda", `${fmt(consumoPorPrendaShown, 4)} ${calcUnit}/prenda`);
+
+      if (ok) {
+        const saldo = disponibleShown - consumoShown;
+        $("statusBox").innerHTML = `
+          <div class="ok"><b>OK</b>: alcanza ✅</div>
+          <div class="hint">Saldo estimado: <b>${fmt(saldo, 3)} ${calcUnit}</b></div>
+          ${extra}
+        `;
+      } else {
+        $("statusBox").innerHTML = `
+          <div class="bad"><b>NO alcanza</b> ❌</div>
+          <div class="hint">Faltante estimado: <b>${fmt(Math.abs(faltante), 3)} ${calcUnit}</b></div>
+          ${extra}
+        `;
+      }
+
+      if (sizesNote) {
+        $("sizesBox").classList.remove("hidden");
+        $("sizesBox").innerHTML = `<div><b>Talles marcados:</b></div><div class="hint">${escapeHtml(sizesNote)}</div>`;
+      } else {
+        $("sizesBox").classList.add("hidden");
+      }
+
+      $("resultArea").textContent = "Listo. Ahora podés calcular costos.";
+
+      // Guardamos rinde base + conversiones
+      state.lastRinde = {
+        prendasTotales,
+        consumoM,
+        consumoKg,       // puede ser NaN si no se pudo
+        availableM,
+        availableKg,
+        kgPerMUsed: kgpm // puede ser NaN
+      };
+
+      // Aviso en costo de tela (si eligió kg y no hay conversión, etc.)
+      refreshFabricCostHelp();
+      $("costResult").classList.add("hidden");
+    }
+
+    // ---- Costos ----
+    function refreshFabricCostHelp() {
+      const box = $("fabricCostMsg");
+      const priceUnit = $("fabricPriceUnit").value; // m | kg
+      const price = num($("fabricPrice").value);
+
+      if (!state.lastRinde) {
+        box.classList.remove("hidden");
+        box.innerHTML = `<div class="bad"><b>Primero calculá el rinde</b> para poder calcular costos.</div>`;
+        return;
+      }
+
+      const { consumoM, consumoKg } = state.lastRinde;
+
+      const canCostM = Number.isFinite(consumoM);
+      const canCostKg = Number.isFinite(consumoKg);
+
+      if (priceUnit === "kg" && !canCostKg) {
+        box.classList.remove("hidden");
+        box.innerHTML = `
+          <div class="bad"><b>No se puede calcular costo por kilo todavía.</b></div>
+          <div class="hint">Falta poder convertir metros → kilos. Cargá al menos un rollo con <b>kg</b> y <b>metros</b> (o kg + m² + ancho) para obtener <b>kg/m</b>.</div>
+        `;
+        return;
+      }
+
+      if (priceUnit === "m" && !canCostM) {
+        box.classList.remove("hidden");
+        box.innerHTML = `<div class="bad">No se puede calcular costo por metro (raro). Revisá el rinde.</div>`;
+        return;
+      }
+
+      if (!Number.isFinite(price) || price <= 0) {
+        box.classList.remove("hidden");
+        box.innerHTML = `<div class="hint">Ingresá el <b>precio</b> de la tela para ver el costo.</div>`;
+        return;
+      }
+
+      const fabricCost = (priceUnit === "m") ? (consumoM * price) : (consumoKg * price);
+      const unitLabel = priceUnit === "m" ? "m" : "kg";
+      const consumoUsed = priceUnit === "m" ? consumoM : consumoKg;
+
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <div><b>Costo de tela estimado:</b> ${money(fabricCost)}</div>
+        <div class="hint">Usando consumo: <b>${fmt(consumoUsed, 3)} ${unitLabel}</b> × precio: <b>${money(price)}</b> / ${unitLabel}</div>
+      `;
+    }
+
+    function renderCosts() {
+      const tbody = $("costsBody");
+      tbody.innerHTML = "";
+
+      if (state.costs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="muted">Sin ítems todavía.</td></tr>`;
+        return;
+      }
+
+      state.costs.forEach((c, idx) => {
+        const kind = c.kind === "servicio" ? "Servicio" : "Avío";
+        const mode = c.mode === "per_prenda" ? "Por prenda" : "Total corte";
+        const amountTxt = c.mode === "per_prenda"
+          ? `${money(c.amount)} / prenda`
+          : `${money(c.amount)} total`;
+
+        const title = `<b>${escapeHtml(c.name)}</b> <span class="muted">(${kind})</span>`;
+        const note = c.note?.trim() ? `<div class="mini muted">${escapeHtml(c.note.trim())}</div>` : "";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${title}${note}</td>
+          <td class="muted">${mode}: ${amountTxt}</td>
+          <td><button data-idx="${idx}" type="button">Quitar</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll("button[data-idx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.getAttribute("data-idx"));
+          if (Number.isInteger(i)) {
+            state.costs.splice(i, 1);
+            renderCosts();
+            $("costResult").classList.add("hidden");
+          }
+        });
+      });
+    }
+
+    function calculateCostPerPrenda() {
+      if (!state.lastRinde) {
+        $("costResult").classList.remove("hidden");
+        $("costResult").innerHTML = `<div class="bad"><b>Primero calculá el rinde.</b></div>`;
+        return;
+      }
+
+      const priceUnit = $("fabricPriceUnit").value; // m | kg
+      const price = num($("fabricPrice").value);
+
+      const { prendasTotales, consumoM, consumoKg } = state.lastRinde;
+
+      const errs = [];
+      if (!Number.isFinite(price) || price <= 0) errs.push("Falta el <b>precio</b> de la tela.");
+      if (priceUnit === "kg" && !Number.isFinite(consumoKg)) errs.push("No se puede usar <b>precio por kilo</b> porque falta conversión metros→kilos.");
+
+      if (errs.length) {
+        $("costResult").classList.remove("hidden");
+        $("costResult").innerHTML = `<div class="bad">• ${errs.join("<br/>• ")}</div>`;
+        return;
+      }
+
+      const costoTela = (priceUnit === "m") ? (consumoM * price) : (consumoKg * price);
+
+      let aviosTotal = 0;
+      let serviciosTotal = 0;
+
+      for (const c of state.costs) {
+        const total = (c.mode === "per_prenda") ? (c.amount * prendasTotales) : c.amount;
+        if (c.kind === "servicio") serviciosTotal += total;
+        else aviosTotal += total;
+      }
+
+      const total = costoTela + aviosTotal + serviciosTotal;
+      const porPrenda = total / prendasTotales;
+      state.lastCost = { costoTela, aviosTotal, serviciosTotal, total, porPrenda };
+
+
+      $("costResult").classList.remove("hidden");
+      $("costResult").innerHTML = `
+        <div><b>Costo total del corte:</b> ${money(total)}</div>
+        <div class="hint">
+          Tela: <b>${money(costoTela)}</b> • Avíos: <b>${money(aviosTotal)}</b> • Servicios: <b>${money(serviciosTotal)}</b>
+        </div>
+        <div style="margin-top:8px;"><b>Costo por prenda:</b> ${money(porPrenda)}</div>
+      `;
+    }
+    // Guardamos el último costo calculado
+state.lastCost = null; // { costoTela, aviosTotal, serviciosTotal, total, porPrenda }
+
+// Modificá tu función calculateCostPerPrenda() y dentro, justo antes de mostrar el resultado,
+// agregá esta línea para guardar:
+/// state.lastCost = { costoTela, aviosTotal, serviciosTotal, total, porPrenda };
+
+function calculateProfit() {
+  const box = $("profitResult");
+  box.classList.add("hidden");
+  box.innerHTML = "";
+
+  if (!state.lastRinde) {
+    box.classList.remove("hidden");
+    box.innerHTML = `<div class="bad"><b>Primero calculá el rinde.</b></div>`;
+    return;
+  }
+  if (!state.lastCost) {
+    box.classList.remove("hidden");
+    box.innerHTML = `<div class="bad"><b>Primero calculá el costo por prenda</b> (botón “Calcular costo por prenda”).</div>`;
+    return;
+  }
+
+  const sellPrice = num($("sellPrice").value);
+  if (!Number.isFinite(sellPrice) || sellPrice <= 0) {
+    box.classList.remove("hidden");
+    box.innerHTML = `<div class="bad">• Falta el <b>precio de venta</b> por prenda.</div>`;
+    return;
+  }
+
+  const prendasRinde = state.lastRinde.prendasTotales;
+  let sellQty = num($("sellQty").value);
+  if (!Number.isFinite(sellQty) || sellQty <= 0) sellQty = prendasRinde;
+
+  // Si el usuario pone más que lo producido, igual lo dejamos pero avisamos
+  const warnQty = sellQty > prendasRinde;
+
+  const costoPorPrenda = state.lastCost.porPrenda;
+  const costoTotal = costoPorPrenda * sellQty;
+
+  const ventaTotal = sellPrice * sellQty;
+  const gananciaTotal = ventaTotal - costoTotal;
+  const gananciaPorPrenda = sellPrice - costoPorPrenda;
+
+  // Margen sobre venta: ganancia/venta
+  const margenVentaPct = (ventaTotal > 0) ? (gananciaTotal / ventaTotal) * 100 : NaN;
+  // Markup sobre costo: ganancia/costo
+  const markupCostoPct = (costoTotal > 0) ? (gananciaTotal / costoTotal) * 100 : NaN;
+
+  const signClass = gananciaTotal >= 0 ? "ok" : "bad";
+  const signWord = gananciaTotal >= 0 ? "Ganancia" : "Pérdida";
+
+  box.classList.remove("hidden");
+  box.innerHTML = `
+    <div class="${signClass}"><b>${signWord} total:</b> ${money(gananciaTotal)}</div>
+    <div class="hint">
+      Venta total: <b>${money(ventaTotal)}</b> • Costo total: <b>${money(costoTotal)}</b>
+    </div>
+    <div style="margin-top:8px;"><b>${signWord} por prenda:</b> ${money(gananciaPorPrenda)}</div>
+    <div class="hint">
+      Costo por prenda: <b>${money(costoPorPrenda)}</b> • Venta por prenda: <b>${money(sellPrice)}</b>
+    </div>
+    <div class="hint">
+      Margen sobre venta: <b>${fmt(margenVentaPct, 2)}%</b> • Markup sobre costo: <b>${fmt(markupCostoPct, 2)}%</b>
+    </div>
+    ${warnQty ? `<div class="hint bad">⚠ Estás calculando con ${fmt(sellQty,0)} prendas pero el rinde dio ${fmt(prendasRinde,0)}.</div>` : ""}
+  `;
+}
+
+
+    // ---- Eventos ----
+    $("fabricType").addEventListener("change", recommendationHint);
+    $("calcUnit").addEventListener("change", () => { showNoResult(); });
+    $("calcProfit").addEventListener("click", calculateProfit);
+
+    $("addRoll").addEventListener("click", () => {
+      const widthM = num($("rollWidthM").value);
+      const kg = num($("rollKg").value);
+      const m = num($("rollM").value);
+      const m2 = num($("rollM2").value);
+      const color = $("rollColor").value;
+
+      const errs = [];
+      if (!Number.isFinite(widthM) || widthM <= 0) errs.push("Falta el <b>ancho</b> del rollo (m).");
+
+      const hasAny = (Number.isFinite(kg) && kg > 0) || (Number.isFinite(m) && m > 0) || (Number.isFinite(m2) && m2 > 0);
+      if (!hasAny) errs.push("Poné al menos <b>uno</b>: kg, metros o m² (lo que diga la etiqueta).");
+
+      if (errs.length) {
+        $("rollMsg").innerHTML = `<div class="bad">• ${errs.join("<br/>• ")}</div>`;
+        return;
+      }
+
+      state.rolls.push({
+        widthM,
+        kg: (Number.isFinite(kg) && kg > 0) ? kg : NaN,
+        m: (Number.isFinite(m) && m > 0) ? m : NaN,
+        m2: (Number.isFinite(m2) && m2 > 0) ? m2 : NaN,
+        color,
+      });
+
+      $("rollWidthM").value = "";
+      $("rollKg").value = "";
+      $("rollM").value = "";
+      $("rollM2").value = "";
+      $("rollColor").value = "";
+
+      $("rollMsg").innerHTML = `<div class="ok">Rollo agregado ✅</div>`;
+      renderRolls();
+      showNoResult();
+    });
+
+    $("clearRolls").addEventListener("click", () => {
+      state.rolls = [];
+      renderRolls();
+      showNoResult();
+      $("rollMsg").innerHTML = `<div class="muted">Lista borrada.</div>`;
+    });
+
+    $("calc").addEventListener("click", calculateRinde);
+
+    $("fabricPriceUnit").addEventListener("change", () => {
+      refreshFabricCostHelp();
+      $("costResult").classList.add("hidden");
+    });
+    $("fabricPrice").addEventListener("input", () => {
+      refreshFabricCostHelp();
+      $("costResult").classList.add("hidden");
+    });
+
+    $("addCost").addEventListener("click", () => {
+      const name = $("costName").value.trim();
+      const kind = $("costKind").value; // avio | servicio
+      const mode = $("costMode").value; // per_prenda | por_corte
+      const amount = num($("costAmount").value);
+      const note = $("costNote").value;
+
+      const errs = [];
+      if (!name) errs.push("Falta el <b>nombre</b>.");
+      if (!Number.isFinite(amount) || amount <= 0) errs.push("Falta el <b>monto</b> (mayor a 0).");
+
+      if (errs.length) {
+        $("costMsg").innerHTML = `<div class="bad">• ${errs.join("<br/>• ")}</div>`;
+        return;
+      }
+
+      state.costs.push({ name, kind, mode, amount, note });
+      $("costName").value = "";
+      $("costAmount").value = "";
+      $("costNote").value = "";
+      $("costMsg").innerHTML = `<div class="ok">Ítem agregado ✅</div>`;
+      renderCosts();
+      $("costResult").classList.add("hidden");
+    });
+
+    $("clearCosts").addEventListener("click", () => {
+      state.costs = [];
+      renderCosts();
+      $("costResult").classList.add("hidden");
+      $("costMsg").innerHTML = `<div class="muted">Lista borrada.</div>`;
+    });
+
+    $("calcCost").addEventListener("click", calculateCostPerPrenda);
+
+    $("resetAll").addEventListener("click", () => {
+      $("fabricType").value = "plana";
+      $("calcUnit").value = "m";
+      $("wastePct").value = "";
+      $("rollWidthM").value = "";
+      $("rollKg").value = "";
+      $("rollM").value = "";
+      $("rollM2").value = "";
+      $("rollColor").value = "";
+      $("cutMode").value = "normal";
+      $("markerLen").value = "";
+      $("layers").value = "";
+      $("piecesPerLayer").value = "";
+      $("sizesNote").value = "";
+      $("messages").innerHTML = "";
+      $("rollMsg").innerHTML = "";
+      $("fabricPriceUnit").value = "m";
+      $("fabricPrice").value = "";
+      $("fabricCostMsg").classList.add("hidden");
+      $("costResult").classList.add("hidden");
+      $("costMsg").innerHTML = "";
+
+      state.rolls = [];
+      state.costs = [];
+      state.lastRinde = null;
+
+      recommendationHint();
+      renderRolls();
+      renderCosts();
+      showNoResult();
+    });
+
+    
+
+    // Init
+    // Enter para agregar (sin tocar el mouse)
+function wireEnterToClick(inputIds, buttonId) {
+  inputIds.forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const btn = $(buttonId);
+        if (btn) btn.click();
+      }
+    });
+  });
+}
+
+// Rollos: Enter => Agregar rollo
+wireEnterToClick(["rollWidthM", "rollKg", "rollM", "rollM2", "rollColor"], "addRoll");
+
+// Avíos/Servicios: Enter => Agregar ítem
+wireEnterToClick(["costName", "costAmount", "costNote"], "addCost");
+
+// Tela: Enter en precio => recalcula ayuda (opcional) y no “envía” nada raro
+$("fabricPrice")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    refreshFabricCostHelp();
+  }
+});
+
+    recommendationHint();
+    renderRolls();
+    renderCosts();
+    showNoResult();
+  </script>
+</body>
+</html>
